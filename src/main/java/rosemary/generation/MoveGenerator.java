@@ -1,6 +1,5 @@
 package rosemary.generation;
 
-import java.util.stream.IntStream;
 import rosemary.board.*;
 import rosemary.types.*;
 
@@ -38,11 +37,5 @@ public class MoveGenerator {
                 case Pieces.KING -> King.getMoves(origin, boardState, moves);
             }
         }
-    }
-
-    /** @deprecated use {@link #getLegalMoves(BoardState)} to avoid stream overhead. */
-    @Deprecated
-    public static IntStream nonCacheGetLegalMoves(BoardState boardState) {
-        return getLegalMoves(boardState).intStream();
     }
 }
