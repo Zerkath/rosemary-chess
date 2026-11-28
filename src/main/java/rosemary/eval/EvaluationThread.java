@@ -108,7 +108,7 @@ public class EvaluationThread implements Runnable {
         state.setWhiteTurn(!state.isWhiteTurn()); // flip turn temporarily for checking a check
         Moves moves = MoveGenerator.getLegalMoves(state);
         for (int i = 0; i < moves.size(); i++) {
-            int piece = state.getBoard()[MoveUtil.getDestination(moves.getShort(i))];
+            int piece = state.board[MoveUtil.getDestination(moves.getShort(i))];
             if (piece == 0) continue;
             if ((isWhite && piece == (Pieces.KING | Pieces.WHITE))
                     || (!isWhite && piece == (Pieces.KING | Pieces.BLACK))) {

@@ -35,7 +35,7 @@ final class Knight {
 
     static void getMoves(short origin, BoardState boardState, Moves moves) {
         Moves table = TABLE[origin];
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
 
         for (int i = 0; i < table.size(); i++) {
             short move = table.getShort(i);

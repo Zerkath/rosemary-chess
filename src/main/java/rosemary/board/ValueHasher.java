@@ -38,7 +38,7 @@ public class ValueHasher {
         }
 
         for (short square = 0; square < 64; square++) {
-            int p = boardState.getBoard()[square];
+            int p = boardState.board[square];
             if (p != Pieces.EMPTY) {
                 boolean isWhite = Pieces.isWhite(p);
                 int color = isWhite ? 0 : 1;

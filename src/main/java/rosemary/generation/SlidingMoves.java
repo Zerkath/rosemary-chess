@@ -27,7 +27,7 @@ final class SlidingMoves {
     }
 
     static void moves(Moves[] directions, short origin, BoardState boardState, Moves out) {
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
         boolean isWhite = Pieces.isWhite(board[origin]);
 
         for (Moves direction : directions) {

@@ -48,7 +48,7 @@ final class Pawn {
     }
 
     static void getMoves(short origin, BoardState boardState, Moves moves) {
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
         int originalPiece = board[origin];
         boolean isWhite = Pieces.isWhite(originalPiece);
         boolean promotion = false;

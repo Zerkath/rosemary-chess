@@ -48,7 +48,7 @@ public class FenUtils {
 
     public static String getFenString(BoardState boardState) {
         strBuilder.setLength(0);
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
 
         for (int row = 0; row < 8; row++) {
             int empty = 0;

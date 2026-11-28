@@ -13,7 +13,7 @@ final class King {
     private static final Moves[] UNFILTERED_MOVES = new Moves[64];
 
     static void getMoves(short origin, BoardState boardState, Moves moves) {
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
         boolean isWhiteTurn = boardState.isWhiteTurn();
         byte whiteCastling = boardState.getWhiteCastling();
         byte blackCastling = boardState.getBlackCastling();

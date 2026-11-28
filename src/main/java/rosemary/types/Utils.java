@@ -54,8 +54,10 @@ public class Utils {
         return 8 - Integer.parseInt(String.valueOf(c));
     }
 
-    private static final int[][] ROOK_DIRECTIONS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-    private static final int[][] BISHOP_DIRECTIONS = {{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+    // direction pairs: {coordinate offset, column offset}, the column offset guards against
+    // wrapping onto the next row on a flat board
+    private static final int[][] ROOK_DIRECTIONS = {{-8, 0}, {8, 0}, {-1, -1}, {1, 1}};
+    private static final int[][] BISHOP_DIRECTIONS = {{-9, -1}, {-7, 1}, {7, -1}, {9, 1}};
     private static final int[][] KNIGHT_OFFSETS = {
         {-2, -1}, {-2, 1}, {-1, -2}, {-1, 2}, {1, -2}, {1, 2}, {2, -1}, {2, 1}
     };
@@ -71,14 +73,14 @@ public class Utils {
         short origin = kingIsWhite ? boardState.getWhiteKing() : boardState.getBlackKing();
         if (origin == -1) return false;
 
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
         int row = MoveUtil.getRow(origin);
         int col = MoveUtil.getColumn(origin);
         int opponentColour = kingIsWhite ? Pieces.BLACK : Pieces.WHITE;
 
-        if (isAttackedBySlidingPiece(board, row, col, opponentColour, Pieces.ROOK, ROOK_DIRECTIONS))
+        if (isAttackedBySlidingPiece(board, origin, opponentColour, Pieces.ROOK, ROOK_DIRECTIONS))
             return true;
-        if (isAttackedBySlidingPiece(board, row, col, opponentColour, Pieces.BISHOP, BISHOP_DIRECTIONS))
+        if (isAttackedBySlidingPiece(board, origin, opponentColour, Pieces.BISHOP, BISHOP_DIRECTIONS))
             return true;
 
         int opponentKnight = opponentColour | Pieces.KNIGHT;
@@ -101,21 +103,25 @@ public class Utils {
     }
 
     private static boolean isAttackedBySlidingPiece(
-            byte[] board, int row, int col, int opponentColour, int type, int[][] directions) {
+            byte[] board, short origin, int opponentColour, int type, int[][] directions) {
         int attacker = opponentColour | type;
         int opponentQueen = opponentColour | Pieces.QUEEN;
+        int originColumn = MoveUtil.getColumn(origin);
 
         for (int[] direction : directions) {
-            int pieceRow = row + direction[0];
-            int pieceCol = col + direction[1];
-            while (pieceRow >= 0 && pieceRow <= 7 && pieceCol >= 0 && pieceCol <= 7) {
-                int piece = board[Utils.getCoordinate(pieceRow, pieceCol)];
-                if (piece != Pieces.EMPTY) {
-                    if (piece == attacker || piece == opponentQueen) return true;
+            int coordinateOffset = direction[0];
+            int columnOffset = direction[1];
+            int piece = origin + coordinateOffset;
+            int column = originColumn + columnOffset;
+
+            while (piece >= 0 && piece < 64 && column >= 0 && column <= 7) {
+                int occupant = board[piece];
+                if (occupant != Pieces.EMPTY) {
+                    if (occupant == attacker || occupant == opponentQueen) return true;
                     break;
                 }
-                pieceRow += direction[0];
-                pieceCol += direction[1];
+                piece += coordinateOffset;
+                column += columnOffset;
             }
         }
 

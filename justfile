@@ -42,9 +42,12 @@ jmh:
   # Avoid aggregating profiles left over from earlier runs.
   find "$jfr_dir" -mindepth 1 -delete 2>/dev/null || true
 
+  # Sample every 1ms (1,000,000 ns) instead of async-profiler's 10ms default for finer
+  # resolution. JMH parses this as a bare nanosecond count, so no unit suffix.
+  # Lower further (e.g. 500000 for 500us) for short benchmarks, at the cost of more overhead.
   java {{jmh_java_opts}} -jar build/libs/rosemary-chess-jmh.jar \
     -rf csv -rff /tmp/rosemary-results.csv \
-    -prof "async:output=jfr;dir=$jfr_dir;event=cpu"
+    -prof "async:output=jfr;dir=$jfr_dir;event=cpu;interval=1000000"
 
   # Aggregate every benchmark/fork profile into one pprof trace.
   jfrconv -o pprof "$jfr_dir"/*/jfr-cpu.jfr "$profile"

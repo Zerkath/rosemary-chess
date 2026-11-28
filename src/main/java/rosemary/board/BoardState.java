@@ -108,10 +108,6 @@ public class BoardState implements Cloneable {
         return blackKing;
     }
 
-    public byte[] getBoard() {
-        return board;
-    }
-
     public byte setCoordinate(byte coord, byte piece) {
         return board[coord] = piece;
     }

@@ -47,7 +47,7 @@ public class UtilsTest {
     void startDebugBoard() {
         try {
             var out = BoardUtils.getString(FenUtils.parseFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
-                    .getBoard());
+                    .board);
             var expected = new String(getClass()
                     .getClassLoader()
                     .getResourceAsStream("start_debug.txt")

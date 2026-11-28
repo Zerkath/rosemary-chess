@@ -22,7 +22,7 @@ public class MoveGenerator {
 
     public static void generatePseudoLegalMoves(BoardState boardState, Moves moves) {
         boolean isWhiteTurn = boardState.isWhiteTurn();
-        byte[] board = boardState.getBoard();
+        byte[] board = boardState.board;
 
         for (int coord = 0; coord < 64; coord++) {
             int piece = board[coord];
