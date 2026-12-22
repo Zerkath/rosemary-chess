@@ -1,9 +1,8 @@
 package rosemary.board;
 
-import java.util.Arrays;
 import rosemary.types.*;
 
-public class BoardState {
+public class BoardState implements Cloneable {
 
     // this could be stored in just 4bits
     // 0b00 no castling rights
@@ -27,28 +26,21 @@ public class BoardState {
     private byte blackKing = -1;
     private byte enPassant = -1;
 
-    private byte[] board = new byte[64];
+    public byte[] board;
 
-    public BoardState() {
-        Arrays.fill(board, (byte) 0);
+    public BoardState() { 
+      this.board = new byte[64];
     }
 
-    public BoardState(BoardState state) {
-        setBoardState(state);
-    }
-
-    public BoardState(String fen) {
-        setBoardState(FenUtils.parseFen(fen));
-    }
-
-    public void setBoardState(BoardState state) {
-        this.board = BoardUtils.copy(state.board);
-        this.turnNumber = state.turnNumber;
-        this.halfMove = state.halfMove;
-        this.enPassant = state.enPassant;
-        this.moveAndCastling = state.moveAndCastling;
-        this.whiteKing = state.whiteKing;
-        this.blackKing = state.blackKing;
+    @Override
+    public BoardState clone() {
+      try {
+        BoardState copy = (BoardState) super.clone();
+        copy.board = this.board.clone();
+        return copy;
+      } catch(CloneNotSupportedException e) {
+        throw new AssertionError("Clone failed, it never should. Report bug.");
+      }
     }
 
     /**
@@ -58,34 +50,13 @@ public class BoardState {
      */
     public byte[] getPieceMap() {
         byte[] pieceMap = new byte[23]; // 22 is the max value of king + white
-        Arrays.fill(pieceMap, (byte) 0); // ensure values are initialised
 
-        // unrolled loop for performance
-        for (int i = 0; i < 64; i += 8) {
-            byte piece1 = board[i];
-            byte piece2 = board[i + 1];
-            byte piece3 = board[i + 2];
-            byte piece4 = board[i + 3];
-            byte piece5 = board[i + 4];
-            byte piece6 = board[i + 5];
-            byte piece7 = board[i + 6];
-            byte piece8 = board[i + 7];
-
-            if (piece1 != 0) pieceMap[piece1] = (byte) (1 + pieceMap[piece1]);
-            if (piece2 != 0) pieceMap[piece2] = (byte) (1 + pieceMap[piece2]);
-            if (piece3 != 0) pieceMap[piece3] = (byte) (1 + pieceMap[piece3]);
-            if (piece4 != 0) pieceMap[piece4] = (byte) (1 + pieceMap[piece4]);
-            if (piece5 != 0) pieceMap[piece5] = (byte) (1 + pieceMap[piece5]);
-            if (piece6 != 0) pieceMap[piece6] = (byte) (1 + pieceMap[piece6]);
-            if (piece7 != 0) pieceMap[piece7] = (byte) (1 + pieceMap[piece7]);
-            if (piece8 != 0) pieceMap[piece8] = (byte) (1 + pieceMap[piece8]);
+        for (int i = 0; i < 64; i++) {
+            // slot 0 collects empty squares, ignore it
+            pieceMap[board[i]]++;
         }
 
         return pieceMap;
-    }
-
-    public String toFenString() {
-        return FenUtils.getFenString(this);
     }
 
     public void printBoard(BoardState board) {
@@ -137,14 +108,6 @@ public class BoardState {
         return blackKing;
     }
 
-    public byte[] getBoard() {
-        return board;
-    }
-
-    public byte getCoordinate(byte coord) {
-        return board[coord];
-    }
-
     public byte setCoordinate(byte coord, byte piece) {
         return board[coord] = piece;
     }
@@ -192,7 +155,7 @@ public class BoardState {
     }
 
     public void replaceCoordinate(byte coordinate, byte piece) {
-        if (piece != 0 && Pieces.getType(piece) == Pieces.KING) replaceKing(coordinate, piece);
+        if (piece != 0 && (piece & Pieces.TYPE_MASK) == Pieces.KING) replaceKing(coordinate, piece);
         board[coordinate] = piece;
     }
 
@@ -225,6 +188,9 @@ public class BoardState {
     }
 
     /**
+     * TODO:
+     * this method should be inline elsewhere
+     *
      * used to add rows of FEN data to the board state
      *
      * @param rowData a row of FEN

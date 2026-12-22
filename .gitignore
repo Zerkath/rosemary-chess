@@ -4,13 +4,17 @@ src/main/java/build/*.jar
 src/main/java/build/*.class
 src/main/java/build/*.log
 src/main/java/build/*.exe
+.env
 
+
+scripts/.scala-build
 .gradle
 .idea
 .settings
 .classpath
 .project
 .bloop
+.bsp
 .metals
 bin/
 build/

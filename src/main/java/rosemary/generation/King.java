@@ -1,13 +1,80 @@
 package rosemary.generation;
 
-import it.unimi.dsi.fastutil.shorts.ShortIterator;
-import rosemary.board.*;
-import rosemary.types.*;
+import rosemary.board.BoardState;
+import rosemary.types.BoardUtils;
+import rosemary.types.CastlingRights;
 import rosemary.types.MoveUtil;
+import rosemary.types.Moves;
+import rosemary.types.Pieces;
+import rosemary.types.Utils;
 
-public class King {
+final class King {
 
-    static Moves[] unfilteredMoves = new Moves[64];
+    private static final Moves[] UNFILTERED_MOVES = new Moves[64];
+
+    static void getMoves(short origin, BoardState boardState, Moves moves) {
+        byte[] board = boardState.board;
+        boolean isWhiteTurn = boardState.isWhiteTurn();
+        byte whiteCastling = boardState.getWhiteCastling();
+        byte blackCastling = boardState.getBlackCastling();
+
+        int originalPiece = board[origin];
+        boolean isWhite = Pieces.isWhite(originalPiece);
+        int kingHome = isWhite ? Utils.getCoordinate(7, 4) : Utils.getCoordinate(0, 4);
+
+        Moves pseudoMoves = UNFILTERED_MOVES[origin];
+        for (int i = 0; i < pseudoMoves.size(); i++) {
+            short move = pseudoMoves.getShort(i);
+            if (BoardUtils.isOpposingColourOrEmpty(
+                    MoveUtil.getDestination(move), originalPiece, board)) {
+                moves.add(move);
+            }
+        }
+
+        // castling
+        if ((isWhite && whiteCastling != CastlingRights.NONE)
+                || (!isWhite && blackCastling != CastlingRights.NONE)) {
+            CastlingData data = new CastlingData(isWhite, board);
+            if (origin == kingHome // only check if the king is in the original position and
+                    // hasn't moved
+                    && !castlingStoppedByKnightOrPawn(data)
+                    && !inCheckVertically(data)
+                    && !inCheckDiagonally(data)
+                    && !backRankThreat(data)) {
+
+                boolean qSide = queenSidePossible(data);
+                boolean kSide = kingSidePossible(data);
+
+                byte current = 0;
+
+                if (isWhite && isWhiteTurn) {
+                    current = whiteCastling;
+                }
+
+                if (!isWhite && !isWhiteTurn) {
+                    current = blackCastling;
+                }
+
+                // the king is on the e-file, so the castling targets are two files away
+                short queenSideMove = MoveUtil.getMove(origin, (short) (origin - 2));
+                short kingSideMove = MoveUtil.getMove(origin, (short) (origin + 2));
+
+                switch (current) {
+                    case CastlingRights.BOTH -> {
+                        if (qSide) moves.add(queenSideMove);
+                        if (kSide) moves.add(kingSideMove);
+                    }
+                    case CastlingRights.KING -> {
+                        if (kSide) moves.add(kingSideMove);
+                    }
+                    case CastlingRights.QUEEN -> {
+                        if (qSide) moves.add(queenSideMove);
+                    }
+                    default -> {}
+                }
+            }
+        }
+    }
 
     static {
         for (short origin = 0; origin < 64; origin++) {
@@ -22,70 +89,7 @@ public class King {
                     }
                 }
             }
-            unfilteredMoves[origin] = moves;
-        }
-    }
-
-    public static void getMoves(short origin, BoardState boardState, Moves moves) {
-        byte[] board = boardState.getBoard();
-        boolean isWhiteTurn = boardState.isWhiteTurn();
-        byte whiteCastling = boardState.getWhiteCastling();
-        byte blackCastling = boardState.getBlackCastling();
-
-        int originalPiece = board[origin];
-        boolean isWhite = Pieces.isWhite(originalPiece);
-        int row = MoveUtil.getRow(origin);
-        int col = MoveUtil.getColumn(origin);
-
-        ShortIterator pseudoIterator = unfilteredMoves[origin].iterator();
-        // generating moves around king //todo update
-        while (pseudoIterator.hasNext()) {
-            short move = pseudoIterator.nextShort();
-            if (BoardUtils.isOpposingColourOrEmpty(MoveUtil.getDestination(move), originalPiece, board))
-                moves.add(move);
-        }
-
-        // castling
-        if ((isWhite && whiteCastling != CastlingRights.NONE) || (!isWhite && blackCastling != CastlingRights.NONE)) {
-            CastlingData data = new CastlingData(isWhite, row, board);
-            if (col == 4
-                    && ((isWhite && row == 7) || (!isWhite && row == 0))
-                    && !castlingStoppedByKnightOrPawn(data)
-                    && !inCheckVertically(data)
-                    && !inCheckDiagonally(data)
-                    && !backRankThreat(data)) { // only check if the king is in the original position and
-                // hasn't moved
-
-                boolean qSide = queenSidePossible(data);
-
-                boolean kSide = kingSidePossible(data);
-
-                byte current = 0;
-
-                if (isWhite && isWhiteTurn) {
-                    current = whiteCastling;
-                }
-
-                if (!isWhite && !isWhiteTurn) {
-                    current = blackCastling;
-                }
-
-                if (current != 0) {
-                    switch (current) {
-                        case CastlingRights.BOTH -> {
-                            if (qSide) moves.add(MoveUtil.getMove(origin, Utils.getCoordinate(row, 2)));
-                            if (kSide) moves.add(MoveUtil.getMove(origin, Utils.getCoordinate(row, 6)));
-                        }
-                        case CastlingRights.KING -> {
-                            if (kSide) moves.add(MoveUtil.getMove(origin, Utils.getCoordinate(row, 6)));
-                        }
-                        case CastlingRights.QUEEN -> {
-                            if (qSide) moves.add(MoveUtil.getMove(origin, Utils.getCoordinate(row, 2)));
-                        }
-                        default -> {}
-                    }
-                }
-            }
+            UNFILTERED_MOVES[origin] = moves;
         }
     }
 
@@ -102,7 +106,7 @@ public class King {
         int backRow, seventh, sixth;
         byte[] board;
 
-        public CastlingData(boolean isWhite, int row, byte[] board) {
+        public CastlingData(boolean isWhite, byte[] board) {
             this.isWhite = isWhite;
             this.board = board;
             opponentColour = isWhite ? Pieces.BLACK : Pieces.WHITE;
@@ -113,9 +117,9 @@ public class King {
             bishop = Pieces.BISHOP | opponentColour;
             queen = Pieces.QUEEN | opponentColour;
 
-            backRow = row;
-            seventh = row == 7 ? 6 : 1;
-            sixth = row == 7 ? 5 : 2;
+            backRow = isWhite ? 7 : 0;
+            seventh = isWhite ? 6 : 1;
+            sixth = isWhite ? 5 : 2;
         }
     }
 
@@ -285,80 +289,5 @@ public class King {
         return false;
     }
 
-    /**
-     * returns true if the king isn't in check
-     *
-     * @return true if the state is legal
-     */
-    public static boolean kingInCheck(BoardState boardState) {
-        // its inverse turn
-        boolean white = !boardState.isWhiteTurn();
-        byte[] board = boardState.getBoard();
-
-        // let's try the most likely moves to cause check (bishop and rook)
-        short origin = white ? boardState.getWhiteKing() : boardState.getBlackKing();
-        if (origin == -1) return false;
-        if (pieceHasCheck(boardState, white, Pieces.ROOK, origin)
-                || pieceHasCheck(boardState, white, Pieces.BISHOP, origin)) return true;
-
-        if (distanceWithinBoundary(boardState.getWhiteKing(), boardState.getBlackKing(), 1)) return true;
-
-        int opponentColor = white ? Pieces.BLACK : Pieces.WHITE;
-        int opponentKnight = Pieces.KNIGHT | opponentColor;
-        int opponentPawn = Pieces.PAWN | opponentColor;
-
-        Moves knightMoves = new Moves();
-        Knight.getMoves(origin, boardState, knightMoves);
-        ShortIterator knightIter = knightMoves.iterator();
-        while (knightIter.hasNext()) {
-            short move = knightIter.nextShort();
-
-            int piece = board[MoveUtil.getDestination(move)];
-            if (piece == 0) continue;
-            if (opponentKnight == piece) {
-                return true;
-            }
-        }
-        Moves pawnMoves = new Moves();
-        Pawn.getMoves(origin, boardState, pawnMoves);
-        ShortIterator pawnIter = pawnMoves.iterator();
-        while (pawnIter.hasNext()) {
-            short move = pawnIter.nextShort();
-            if (boardState.getBoard()[MoveUtil.getDestination(move)] == opponentPawn) return true;
-        }
-        return false; // no checks return false
-    }
-
-    private static boolean distanceWithinBoundary(short a, short b, int boundary) {
-        int absCol = Math.abs(MoveUtil.getColumn(a) - MoveUtil.getColumn(b));
-        int absRow = Math.abs(MoveUtil.getRow(a) - MoveUtil.getRow(b));
-
-        return absCol <= boundary && absRow <= boundary;
-    }
-
-    private static boolean pieceHasCheck(BoardState boardState, boolean colour, int type, short origin) {
-
-        // generate moves from king position to outside
-        Moves pieceHasCheckList = new Moves();
-
-        switch (type) {
-            case Pieces.BISHOP -> Bishop.getMoves(origin, boardState, pieceHasCheckList);
-            case Pieces.ROOK -> Rook.getMoves(origin, boardState, pieceHasCheckList);
-        }
-        ShortIterator iter = pieceHasCheckList.iterator();
-        while (iter.hasNext()) {
-            short move = iter.nextShort();
-
-            int piece = boardState.getBoard()[MoveUtil.getDestination(move)];
-
-            if (piece == 0) continue;
-            if (Pieces.isWhite(piece) != colour) {
-                int destType = Pieces.getType(piece);
-                if (destType == type || destType == Pieces.QUEEN) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+    private King() {}
 }

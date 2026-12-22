@@ -22,7 +22,7 @@ public class Mover {
     }
 
     public static BoardState makeMove(BoardState boardState, short moveWithPromotionData) {
-        BoardState bs = new BoardState(boardState);
+        BoardState bs = boardState.clone();
 
         short move = MoveUtil.clearPromotion(moveWithPromotionData);
         byte temp_destination = MoveUtil.getDestination(move);
@@ -30,20 +30,20 @@ public class Mover {
         int dRow = MoveUtil.getRow(temp_destination);
         int dCol = MoveUtil.getColumn(temp_destination);
 
-        byte selected = bs.getCoordinate(temp_origin);
+        byte selected = bs.board[temp_origin];
 
         boolean isBeingPromoted = MoveUtil.getPromotion(moveWithPromotionData) != 0;
         boolean isWhite = Pieces.isWhite(selected);
 
         checkForCastlingRights(bs, moveWithPromotionData);
 
-        if (Pieces.getType(selected) == Pieces.PAWN || bs.getCoordinate(MoveUtil.getDestination(move)) != 0) {
+        if ((selected & Pieces.TYPE_MASK) == Pieces.PAWN || bs.board[MoveUtil.getDestination(move)] != 0) {
             bs.setHalfMove((byte) 0);
         } else {
             bs.setHalfMove((byte) (bs.getHalfMove() + 1));
         }
 
-        if (Pieces.getType(selected) == Pieces.PAWN
+        if ((selected & Pieces.TYPE_MASK) == Pieces.PAWN
                 && bs.getEnPassant() != -1
                 && MoveUtil.getRow(bs.getEnPassant()) == MoveUtil.getRow(temp_destination)
                 && MoveUtil.getColumn(bs.getEnPassant()) == MoveUtil.getColumn(temp_destination)) {
@@ -55,30 +55,30 @@ public class Mover {
 
         bs.setEnPassant((byte) -1);
         // add En passant
-        if (Pieces.getType(selected) == Pieces.PAWN
+        if ((selected & Pieces.TYPE_MASK) == Pieces.PAWN
                 && ((MoveUtil.getRow(temp_origin) == 6 && MoveUtil.getRow(temp_destination) == 4)
                         || (MoveUtil.getRow(temp_origin) == 1 && MoveUtil.getRow(temp_destination) == 3))) {
 
             int right = 0;
             int left = 0;
-            if (dCol == 0) right = bs.getCoordinate(Utils.getCoordinate(dRow, dCol + 1));
-            if (dCol == 7) left = bs.getCoordinate(Utils.getCoordinate(dRow, dCol - 1));
+            if (dCol == 0) right = bs.board[Utils.getCoordinate(dRow, dCol + 1)];
+            if (dCol == 7) left = bs.board[Utils.getCoordinate(dRow, dCol - 1)];
             if (dCol > 0 && dCol < 7) {
-                right = bs.getCoordinate(Utils.getCoordinate(dRow, dCol + 1));
-                left = bs.getCoordinate(Utils.getCoordinate(dRow, dCol - 1));
+                right = bs.board[Utils.getCoordinate(dRow, dCol + 1)];
+                left = bs.board[Utils.getCoordinate(dRow, dCol - 1)];
             }
 
-            if (Pieces.getType(right) == Pieces.PAWN) {
+            if ((right & Pieces.TYPE_MASK) == Pieces.PAWN) {
                 addEnPassantMove(bs, isWhite, right, dCol, dRow);
             }
 
-            if (Pieces.getType(left) == Pieces.PAWN) {
+            if ((left & Pieces.TYPE_MASK) == Pieces.PAWN) {
                 addEnPassantMove(bs, isWhite, left, dCol, dRow);
             }
         }
 
         // Castling
-        if (Pieces.getType(selected) == Pieces.KING
+        if ((selected & Pieces.TYPE_MASK) == Pieces.KING
                 && MoveUtil.getColumn(temp_origin) == 4
                 && ((MoveUtil.getRow(temp_origin) == 0 && dRow == 0) || MoveUtil.getRow(temp_origin) == 7 && dRow == 7)
                 && (dCol == 2 || dCol == 6)) {
@@ -95,12 +95,12 @@ public class Mover {
                 destination = Utils.getCoordinate(dRow, 5);
                 origin = Utils.getCoordinate(dRow, 7);
             }
-            rook = bs.getCoordinate(origin);
+            rook = bs.board[origin];
             bs.replaceCoordinate(destination, rook);
             bs.setCoordinate(origin, (byte) 0);
         }
 
-        if (Pieces.getType(selected) == Pieces.KING) {
+        if ((selected & Pieces.TYPE_MASK) == Pieces.KING) {
             bs.setCastling(CastlingRights.NONE, isWhite);
         }
 

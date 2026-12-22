@@ -1,6 +1,5 @@
 package rosemary.eval;
 
-import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import rosemary.board.*;
 import rosemary.generation.MoveGenerator;
 import rosemary.types.MoveUtil;
@@ -31,7 +30,7 @@ public class EvaluationThread implements Runnable {
     int alphaBeta(BoardState boardState, int alpha, int beta, int depth, boolean isMaxing) {
         Moves moves = MoveGenerator.getLegalMoves(boardState);
 
-        if (moves.isEmpty()) { // no moves this turn in checkmate or draw
+        if (moves.size() == 0) { // no moves this turn in checkmate or draw
             if (inCheck(boardState)) {
                 return isMaxing
                         ? -EvaluationValues.mate + ((startingDepth - depth) / 2)
@@ -46,10 +45,11 @@ public class EvaluationThread implements Runnable {
 
         short bestMove = -1;
 
-        ShortIterator iter = moves.iterator();
-        while (iter.hasNext()) {
-            short move = iter.nextShort();
+        int idx = 0;
+        while (moves.size() > idx) {
+            short move = moves.getShort(idx);
             int eval = alphaBeta(Mover.makeMove(boardState, move), alpha, beta, depth - 1, !isMaxing);
+            idx++;
 
             if (depth == startingDepth) {
                 printInfoUCI(depth, eval, move, isMaxing);
@@ -106,10 +106,9 @@ public class EvaluationThread implements Runnable {
         boolean old = state.isWhiteTurn();
         boolean isWhite = state.isWhiteTurn();
         state.setWhiteTurn(!state.isWhiteTurn()); // flip turn temporarily for checking a check
-        Moves opponent = MoveGenerator.getLegalMoves(state);
-        ShortIterator iter = opponent.iterator();
-        while (iter.hasNext()) {
-            int piece = state.getBoard()[MoveUtil.getDestination(iter.nextShort())];
+        Moves moves = MoveGenerator.getLegalMoves(state);
+        for (int i = 0; i < moves.size(); i++) {
+            int piece = state.board[MoveUtil.getDestination(moves.getShort(i))];
             if (piece == 0) continue;
             if ((isWhite && piece == (Pieces.KING | Pieces.WHITE))
                     || (!isWhite && piece == (Pieces.KING | Pieces.BLACK))) {

@@ -1,9 +1,15 @@
 package rosemary.generation;
 
 import rosemary.board.BoardState;
-import rosemary.types.*;
+import rosemary.types.BoardUtils;
+import rosemary.types.MoveUtil;
+import rosemary.types.Moves;
+import rosemary.types.Pieces;
+import rosemary.types.Utils;
 
-public class Pawn {
+final class Pawn {
+
+    private Pawn() {}
 
     private static void pawnPromotions(short move, boolean isWhite, Moves moves) {
         moves.add(MoveUtil.getMove(move, Pieces.QUEEN, isWhite));
@@ -12,34 +18,39 @@ public class Pawn {
         moves.add(MoveUtil.getMove(move, Pieces.BISHOP, isWhite));
     }
 
-    private static void pawnCaptures(int nextRow, boolean promotion, short origin, Moves moves, byte[] board) {
-        int original_piece = board[origin];
-        short col = MoveUtil.getColumn(origin);
-        boolean isWhite = Pieces.isWhite(original_piece);
-        boolean leftEdge = col == 0;
-        boolean rightEdge = col == 7;
+    private static void pawnCapture(
+            int nextRow,
+            boolean promotion,
+            short origin,
+            boolean isWhite,
+            int column,
+            int originalPiece,
+            byte[] board,
+            Moves moves) {
+        if (column < 0 || column > 7) return;
 
-        // these destinations are mutates somewhere else
-        short destination1 = Utils.getCoordinate(nextRow, col - 1);
-        if (!leftEdge && BoardUtils.pawnCapturePossible(destination1, original_piece, board)) {
-            short nextMove = MoveUtil.getMove(origin, destination1);
-            if (promotion) pawnPromotions(nextMove, isWhite, moves);
-            else moves.add(nextMove);
-        }
+        short destination = Utils.getCoordinate(nextRow, column);
+        if (!BoardUtils.pawnCapturePossible(destination, originalPiece, board)) return;
 
-        short destination2 = Utils.getCoordinate(nextRow, col + 1);
-        if (!rightEdge && BoardUtils.pawnCapturePossible(destination2, original_piece, board)) {
-            short nextMove = MoveUtil.getMove(origin, destination2);
-            if (promotion) pawnPromotions(nextMove, isWhite, moves);
-            else moves.add(nextMove);
-        }
+        short nextMove = MoveUtil.getMove(origin, destination);
+        if (promotion) pawnPromotions(nextMove, isWhite, moves);
+        else moves.add(nextMove);
     }
 
-    public static void getMoves(short origin, BoardState boardState, Moves moves) {
+    private static void pawnCaptures(
+            int nextRow, boolean promotion, short origin, byte[] board, Moves moves) {
+        int originalPiece = board[origin];
+        short col = MoveUtil.getColumn(origin);
+        boolean isWhite = Pieces.isWhite(originalPiece);
 
-        byte[] board = boardState.getBoard();
-        int original_piece = board[origin];
-        boolean isWhite = Pieces.isWhite(original_piece);
+        pawnCapture(nextRow, promotion, origin, isWhite, col - 1, originalPiece, board, moves);
+        pawnCapture(nextRow, promotion, origin, isWhite, col + 1, originalPiece, board, moves);
+    }
+
+    static void getMoves(short origin, BoardState boardState, Moves moves) {
+        byte[] board = boardState.board;
+        int originalPiece = board[origin];
+        boolean isWhite = Pieces.isWhite(originalPiece);
         boolean promotion = false;
         int row = MoveUtil.getRow(origin);
         int col = MoveUtil.getColumn(origin);
@@ -76,10 +87,9 @@ public class Pawn {
             }
         }
 
-        pawnCaptures(nextRow, promotion, origin, moves, board);
+        pawnCaptures(nextRow, promotion, origin, board, moves);
 
         if (boardState.getEnPassant() != -1 && row == enPassantRow) {
-
             short destination = boardState.getEnPassant();
             int distance = MoveUtil.getColumn(origin) - MoveUtil.getColumn(destination);
             if (distance == 1 || distance == -1) {
